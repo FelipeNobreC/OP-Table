@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-sea: #0a4f6e;
+  --color-sea-light: #1a7fa8;
+  --color-sea-dark: #063545;
+  --color-gold: #d4a017;
+  --color-gold-light: #f0c040;
+  --color-crimson: #c0392b;
+  --color-crimson-light: #e74c3c;
+}
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-sea-dark text-white min-h-screen;
+  }
+
+  * {
+    @apply border-white/10;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-1.5;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-white/20 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-white/30;
+  }
+}
+
+@layer components {
+  /* Card overlay glass effect */
+  .glass {
+    @apply bg-white/5 backdrop-blur-sm border border-white/10;
+  }
+
+  /* Pirate badge */
+  .badge-gold {
+    @apply bg-gold/20 text-gold border border-gold/30 text-xs font-semibold px-2 py-0.5 rounded-full;
+  }
+
+  /* Life counter button */
+  .life-btn {
+    @apply w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold
+           bg-white/10 hover:bg-white/20 active:scale-95 transition-all cursor-pointer select-none;
+  }
+}

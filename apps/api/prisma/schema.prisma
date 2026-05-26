@@ -1,0 +1,195 @@
+// This is your Prisma schema file.
+// Learn more about it at https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum CardColor {
+  RED
+  GREEN
+  BLUE
+  PURPLE
+  BLACK
+  YELLOW
+}
+
+enum CardType {
+  LEADER
+  CHARACTER
+  EVENT
+  STAGE
+}
+
+enum CardRarity {
+  COMMON
+  UNCOMMON
+  RARE
+  SUPER_RARE
+  SECRET_RARE
+  LEADER
+  PROMO
+}
+
+enum DeckFormat {
+  STANDARD
+}
+
+enum MatchResult {
+  WIN
+  LOSS
+  DRAW
+  ABANDONED
+}
+
+// ─── Card sets ────────────────────────────────────────────────────────────────
+
+model CardSet {
+  code        String    @id
+  name        String
+  releaseDate DateTime? @map("release_date")
+  cards       Card[]
+
+  @@map("card_sets")
+}
+
+// ─── Cards ────────────────────────────────────────────────────────────────────
+
+model Card {
+  id           String     @id @default(uuid())
+  externalId   String     @unique @map("external_id")
+  name         String
+  setCode      String     @map("set_code")
+  cardNumber   String     @map("card_number")
+  color        CardColor[]
+  type         CardType
+  cost         Int?
+  power        Int?
+  counter      Int?
+  rarity       CardRarity
+  effectText   String?    @map("effect_text")
+  imageUrlLocal String?   @map("image_url_local")
+  imageHash    String?    @map("image_hash")
+  rawJson      Json       @map("raw_json")
+  syncedAt     DateTime   @default(now()) @map("synced_at")
+
+  set          CardSet    @relation(fields: [setCode], references: [code])
+  deckCards    DeckCard[]
+
+  @@index([name])
+  @@index([setCode])
+  @@index([type])
+  @@index([cardNumber])
+  @@map("cards")
+}
+
+// ─── Users / Profiles ────────────────────────────────────────────────────────
+
+model User {
+  id        String   @id // same UUID as Supabase Auth
+  nickname  String   @unique
+  avatarUrl String?  @map("avatar_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  decks           Deck[]
+  matchesAsPlayer MatchHistory[] @relation("PlayerMatches")
+  matchesAsOpponent MatchHistory[] @relation("OpponentMatches")
+  reports         Report[]       @relation("ReporterReports")
+  reportedBy      Report[]       @relation("ReportedReports")
+  blocksInitiated UserBlock[]    @relation("BlockerBlocks")
+  blocksReceived  UserBlock[]    @relation("BlockedBlocks")
+
+  @@map("users")
+}
+
+// ─── Match history ────────────────────────────────────────────────────────────
+
+model MatchHistory {
+  id              String      @id @default(uuid())
+  roomId          String      @map("room_id")
+  playerId        String      @map("player_id")
+  opponentId      String      @map("opponent_id")
+  result          MatchResult
+  deckId          String?     @map("deck_id")
+  durationSeconds Int?        @map("duration_seconds")
+  playedAt        DateTime    @default(now()) @map("played_at")
+
+  player   User @relation("PlayerMatches", fields: [playerId], references: [id])
+  opponent User @relation("OpponentMatches", fields: [opponentId], references: [id])
+
+  @@index([playerId])
+  @@index([opponentId])
+  @@index([playedAt])
+  @@map("match_history")
+}
+
+// ─── Decks ────────────────────────────────────────────────────────────────────
+
+model Deck {
+  id           String     @id @default(uuid())
+  ownerId      String     @map("owner_id")
+  name         String
+  leaderCardId String     @map("leader_card_id")
+  format       DeckFormat @default(STANDARD)
+  isPublic     Boolean    @default(false) @map("is_public")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  owner User       @relation(fields: [ownerId], references: [id])
+  cards DeckCard[]
+
+  @@index([ownerId])
+  @@map("decks")
+}
+
+model DeckCard {
+  deckId   String @map("deck_id")
+  cardId   String @map("card_id")
+  quantity Int
+
+  deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id])
+
+  @@id([deckId, cardId])
+  @@map("deck_cards")
+}
+
+// ─── Reports & Moderation ─────────────────────────────────────────────────────
+
+model Report {
+  id             String   @id @default(uuid())
+  reporterId     String   @map("reporter_id")
+  reportedUserId String   @map("reported_user_id")
+  roomId         String?  @map("room_id")
+  reason         String
+  details        String?
+  status         String   @default("PENDING")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reporter     User @relation("ReporterReports", fields: [reporterId], references: [id])
+  reportedUser User @relation("ReportedReports", fields: [reportedUserId], references: [id])
+
+  @@index([reportedUserId])
+  @@index([status])
+  @@map("reports")
+}
+
+model UserBlock {
+  blockerId  String   @map("blocker_id")
+  blockedId  String   @map("blocked_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  blocker User @relation("BlockerBlocks", fields: [blockerId], references: [id])
+  blocked User @relation("BlockedBlocks", fields: [blockedId], references: [id])
+
+  @@id([blockerId, blockedId])
+  @@map("user_blocks")
+}
